@@ -490,3 +490,29 @@ test("inserted markup initializes while the existing subscribers remain mounted"
     false,
   );
 });
+
+for (const method of ["post", "get"]) {
+  test(`AJAX ${method.toUpperCase()} includes only the selected submit button`, async () => {
+    document.body.innerHTML = `<form id="post" method="${method}" data-hygular="form" data-ajax="true">
+      <input type="hidden" name="intent" value="edit">
+      <button name="intent" value="draft">Draft</button>
+    </form><button form="post" name="intent" value="publish">Publish</button>`;
+    const form = document.querySelector("form");
+    const [draft, publish] = document.querySelectorAll("button");
+    const calls = [];
+    globalThis.fetch = async (url, { body }) => {
+      calls.push((body ?? new URL(url).searchParams).getAll("intent"));
+      return { ok: true, json: async () => ({}) };
+    };
+    trackCleanup(Form.init());
+
+    for (const button of [draft, publish, undefined]) {
+      const done = new Promise((resolve) =>
+        form.addEventListener("hygular.form.success", resolve, { once: true }),
+      );
+      form.requestSubmit(button);
+      await done;
+    }
+    assert.deepEqual(calls, [["edit", "draft"], ["edit", "publish"], ["edit"]]);
+  });
+}

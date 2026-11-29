@@ -88,3 +88,22 @@ test("hooks render server markup without running DOM initialization", () => {
     "<button>Open</button>",
   );
 });
+
+test("useSelect calls the current project's change handler", async () => {
+  const changes = [];
+  function Field({ project }) {
+    const ref = useRef(null);
+    useSelect(ref, {
+      data: [{ value: "editor", name: "Editor" }],
+      onChange: (value) => changes.push([project, value]),
+    });
+    return React.createElement("input", { type: "hidden", ref });
+  }
+
+  await act(() => root.render(React.createElement(Field, { project: "A" })));
+  const option = document.querySelector(".select-option");
+  await act(() => root.render(React.createElement(Field, { project: "B" })));
+  assert.equal(document.querySelector(".select-option"), option);
+  await act(() => option.click());
+  assert.deepEqual(changes, [["B", "editor"]]);
+});

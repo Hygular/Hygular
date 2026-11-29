@@ -523,45 +523,156 @@ test("LazyImage does not wrap the same pending image twice", () => {
   assert.equal(document.querySelectorAll(".hygular-image-wrap").length, 1);
 });
 
-test('Navbar removes Escape handling even when cleanup follows opening', async () => {
-  document.body.innerHTML = '<button data-hygular-toggle="navbar" data-target="#menu"></button><div id="menu" class="navbar-menu"></div>';
+test("Navbar removes Escape handling even when cleanup follows opening", async () => {
+  document.body.innerHTML =
+    '<button data-hygular-toggle="navbar" data-target="#menu"></button><div id="menu" class="navbar-menu"></div>';
   const pending = [];
   const previous = DomUtils.slideDown;
   DomUtils.slideDown = () => new Promise((resolve) => pending.push(resolve));
   try {
-    const dispose = Components.navbar(); document.querySelector('button').click(); dispose(); pending[0](); await wait(0);
-    assert.equal(document.querySelector('#menu')._escapeHandler, undefined);
-    const disposeAgain = Components.navbar(); document.querySelector('button').classList.remove('is-active'); document.querySelector('button').click(); pending[1](); await wait(0);
-    assert.equal(typeof document.querySelector('#menu')._escapeHandler, 'function'); disposeAgain();
-    assert.equal(document.querySelector('#menu')._escapeHandler, null);
-  } finally { DomUtils.slideDown = previous; }
+    const dispose = Components.navbar();
+    document.querySelector("button").click();
+    dispose();
+    pending[0]();
+    await wait(0);
+    assert.equal(document.querySelector("#menu")._escapeHandler, undefined);
+    const disposeAgain = Components.navbar();
+    document.querySelector("button").classList.remove("is-active");
+    document.querySelector("button").click();
+    pending[1]();
+    await wait(0);
+    assert.equal(
+      typeof document.querySelector("#menu")._escapeHandler,
+      "function",
+    );
+    disposeAgain();
+    assert.equal(document.querySelector("#menu")._escapeHandler, null);
+  } finally {
+    DomUtils.slideDown = previous;
+  }
 });
-test('Form cleanup aborts pending submission without a late error event', async () => {
-  document.body.innerHTML = '<form data-hygular="form" data-ajax="true"><input name="q" value="test"><button type="submit">Save</button></form>';
-  const previous = globalThis.fetch; let signal, errorEvents = 0;
-  globalThis.fetch = (_, options) => { signal = options.signal; return new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })))); };
-  const dispose = Form.init(), form = document.querySelector('form'), button = form.querySelector('button');
-  form.addEventListener('hygular.form.error', () => errorEvents++);
+test("Form cleanup aborts pending submission without a late error event", async () => {
+  document.body.innerHTML =
+    '<form data-hygular="form" data-ajax="true"><input name="q" value="test"><button type="submit">Save</button></form>';
+  const previous = globalThis.fetch;
+  let signal,
+    errorEvents = 0;
+  globalThis.fetch = (_, options) => {
+    signal = options.signal;
+    return new Promise((resolve, reject) =>
+      signal.addEventListener("abort", () =>
+        reject(Object.assign(new Error("Aborted"), { name: "AbortError" })),
+      ),
+    );
+  };
+  const dispose = Form.init(),
+    form = document.querySelector("form"),
+    button = form.querySelector("button");
+  form.addEventListener("hygular.form.error", () => errorEvents++);
   try {
-    const event = new Event('submit', { bubbles: true, cancelable: true }); Object.defineProperty(event, 'submitter', { value: button }); form.dispatchEvent(event);
-    assert.equal(button.disabled, true); dispose(); await wait(0);
-    assert.equal(signal.aborted, true); assert.equal(button.disabled, false); assert.equal(errorEvents, 0);
-  } finally { dispose(); globalThis.fetch = previous; }
+    const event = new Event("submit", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "submitter", { value: button });
+    form.dispatchEvent(event);
+    assert.equal(button.disabled, true);
+    dispose();
+    await wait(0);
+    assert.equal(signal.aborted, true);
+    assert.equal(button.disabled, false);
+    assert.equal(errorEvents, 0);
+  } finally {
+    dispose();
+    globalThis.fetch = previous;
+  }
 });
-test('DarkMode continues working when storage throws', () => {
+test("DarkMode continues working when storage throws", () => {
   const storage = globalThis.localStorage;
-  globalThis.localStorage = { getItem() { throw new Error('Blocked'); }, setItem() { throw new Error('Blocked'); } };
-  try { const mode = new DarkMode({ customBtn: '#trigger' }); trigger().click(); assert.equal(mode.isDark(), true); mode.dispose(); }
-  finally { globalThis.localStorage = storage; }
+  globalThis.localStorage = {
+    getItem() {
+      throw new Error("Blocked");
+    },
+    setItem() {
+      throw new Error("Blocked");
+    },
+  };
+  try {
+    const mode = new DarkMode({ customBtn: "#trigger" });
+    trigger().click();
+    assert.equal(mode.isDark(), true);
+    mode.dispose();
+  } finally {
+    globalThis.localStorage = storage;
+  }
 });
-test('LazyImage observation returns idempotent cleanup', () => {
-  const dispose = LazyImage.observe(); const observer = dom.observers.at(-1);
-  dispose(); dispose(); assert.equal(observer.disconnected, true);
+test("LazyImage observation returns idempotent cleanup", () => {
+  const dispose = LazyImage.observe();
+  const observer = dom.observers.at(-1);
+  dispose();
+  dispose();
+  assert.equal(observer.disconnected, true);
 });
-test('Skeleton mounting returns cleanup that cannot be canceled by hide listeners', () => {
+test("Skeleton mounting returns cleanup that cannot be canceled by hide listeners", () => {
   document.body.innerHTML = '<div data-skeleton aria-label="Original"></div>';
-  const el = document.querySelector('[data-skeleton]'); el.addEventListener('hygular.skeleton.hide', (event) => event.preventDefault());
-  const cleanup = Skeleton.mount(); assert.equal(Skeleton.mount(), cleanup); assert.equal(el.skeletonActive, true);
-  cleanup(); cleanup(); assert.equal(el.skeletonActive, false); assert.equal(el.getAttribute('aria-label'), 'Original');
-  assert.equal(el.querySelector('[data-skeleton-injected]'), null);
+  const el = document.querySelector("[data-skeleton]");
+  el.addEventListener("hygular.skeleton.hide", (event) =>
+    event.preventDefault(),
+  );
+  const cleanup = Skeleton.mount();
+  assert.equal(Skeleton.mount(), cleanup);
+  assert.equal(el.skeletonActive, true);
+  cleanup();
+  cleanup();
+  assert.equal(el.skeletonActive, false);
+  assert.equal(el.getAttribute("aria-label"), "Original");
+  assert.equal(el.querySelector("[data-skeleton-injected]"), null);
 });
+
+for (const defaults of [[20], [20, 60]]) {
+  test(`Range restores ${defaults.length === 1 ? "single" : "dual"} values after form reset`, async () => {
+    document.body.innerHTML =
+      '<form id="settings"></form><div id="range"></div>';
+    const el = document.querySelector("#range");
+    el.innerHTML = defaults
+      .map((value) => `<input type="range" form="settings" value="${value}">`)
+      .join("");
+    const form = document.querySelector("form");
+    const range = new Range(el);
+    range.setValue(defaults.length === 1 ? 80 : [40, 80]);
+    dom.flushFrames();
+
+    form.addEventListener("reset", (event) => event.preventDefault(), {
+      once: true,
+    });
+    form.reset();
+    await wait(0);
+    assert.equal(
+      el.querySelectorAll(".form-range-tooltip")[defaults.length - 1]
+        .textContent,
+      "80",
+    );
+
+    form.reset();
+    await wait(0);
+    const inputs = [...el.querySelectorAll("input")];
+    const tips = [...el.querySelectorAll(".form-range-tooltip")];
+    assert.deepEqual(
+      inputs.map((input) => input.getAttribute("aria-valuetext")),
+      defaults.map(String),
+    );
+    assert.deepEqual(
+      tips.map((tip) => tip.textContent),
+      defaults.map(String),
+    );
+    if (defaults.length === 1) {
+      assert.equal(inputs[0].style.getPropertyValue("--range-progress"), "20%");
+    } else {
+      const fill = el.querySelector(".form-range-dual-fill");
+      assert.equal(fill.style.getPropertyValue("--range-min"), "20%");
+      assert.equal(fill.style.getPropertyValue("--range-max"), "60%");
+    }
+
+    form.reset();
+    range.dispose();
+    await wait(0);
+    assert.equal(el.querySelector(".form-range-tooltip"), null);
+  });
+}

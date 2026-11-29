@@ -382,7 +382,6 @@ export default class Form {
       };
       requests.set(form, request);
       submitBtn?.classList.add(CONFIG.classes.loading);
-      if (submitBtn) submitBtn.disabled = true;
       removalObserver.observe(document.documentElement, {
         childList: true,
         subtree: true,
@@ -397,7 +396,10 @@ export default class Form {
         });
         form.dispatchEvent(startEvent);
         if (startEvent.defaultPrevented || !isCurrent()) return;
-        const formData = new document.defaultView.FormData(form);
+        const submitter = submitBtn?.form === form ? submitBtn : undefined;
+        const formData = new document.defaultView.FormData(form, submitter);
+        if (!isCurrent()) return;
+        if (submitBtn) submitBtn.disabled = true;
         const url = new URL(form.action || document.defaultView.location.href);
         const hasBody = method !== "GET" && method !== "HEAD";
         if (!hasBody) {

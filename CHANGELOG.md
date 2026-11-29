@@ -2,6 +2,16 @@
 
 Notable changes to Hygular are recorded here.
 
+## [1.0.0] - 2026-11-29
+
+First stable release of `@hygular/core`.
+
+### Fixed
+
+- Sync range fill, tooltips, and `aria-valuetext` after a form reset.
+- Include the submit button's name and value in AJAX requests when it triggers submission.
+- Use the latest `onChange` callback after a `useSelect` component re-renders.
+
 ## [1.0.0-beta.2] - 2026-11-02
 
 ### Fixed

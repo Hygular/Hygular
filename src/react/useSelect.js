@@ -12,12 +12,17 @@ import Select from "../js/components/Select.js";
  * Initialize a select on mount, forward change events, and dispose it on unmount.
  */
 export function useSelect(target, options = {}) {
+  const { onChange, ...selectOptions } = options;
   const instanceRef = useRef(null);
+  const onChangeRef = useRef(onChange);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   useEffect(() => {
     if (!target) return;
 
-    const { onChange, ...selectOptions } = options;
     const el = target?.current ?? target;
 
     const instance = new Select(el, selectOptions);
@@ -26,7 +31,7 @@ export function useSelect(target, options = {}) {
     const selectEl = typeof el === "string" ? document.querySelector(el) : el;
 
     const handleChange = (event) => {
-      onChange?.(event.target.value);
+      onChangeRef.current?.(event.target.value);
     };
 
     selectEl?.addEventListener("change", handleChange);

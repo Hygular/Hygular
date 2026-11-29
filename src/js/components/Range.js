@@ -16,6 +16,7 @@ class Range {
   #inputs;
   #isDual;
   #rafId = null;
+  #resetTimer = null;
   #isRTL;
   #listeners = [];
   #tooltips;
@@ -194,11 +195,27 @@ class Range {
    * for cleanup.
    */
   bindEvents() {
+    const listen = (target, type, handler, opts) => {
+      target.addEventListener(type, handler, opts);
+      this.#listeners.push({ target, type, handler, opts });
+    };
+
+    const root = this.#el.getRootNode();
+    listen(
+      root.isConnected ? root : this.#el.ownerDocument,
+      "reset",
+      (event) => {
+        if (!this.#inputs.some((input) => input.form === event.target)) return;
+        // The browser restores the input values after the reset event.
+        if (this.#rafId) cancelAnimationFrame(this.#rafId);
+        clearTimeout(this.#resetTimer);
+        this.#resetTimer = setTimeout(() => this.update(), 0);
+      },
+      true,
+    );
+
     this.#inputs.forEach((input, index) => {
-      const bind = (type, handler, opts) => {
-        input.addEventListener(type, handler, opts);
-        this.#listeners.push({ input, type, handler, opts });
-      };
+      const bind = (type, handler, opts) => listen(input, type, handler, opts);
 
       bind("input", () => this._onInput(index));
       bind("change", () => this._onChange(index));
@@ -383,10 +400,11 @@ class Range {
    * elements, and unregister the instance.
    */
   dispose() {
+    clearTimeout(this.#resetTimer);
     if (this.#rafId) cancelAnimationFrame(this.#rafId);
     this.#resizeObserver?.disconnect();
-    this.#listeners.forEach(({ input, type, handler, opts }) =>
-      input.removeEventListener(type, handler, opts),
+    this.#listeners.forEach(({ target, type, handler, opts }) =>
+      target.removeEventListener(type, handler, opts),
     );
     this.#listeners = [];
     this.#tooltips?.forEach((tip) => tip.remove());

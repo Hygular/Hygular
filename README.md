@@ -18,8 +18,6 @@ Use the CSS on its own, initialize the vanilla runtime, or manage individual com
 
 ## Installation
 
-Hygular is currently in beta. The examples below use `@hygular/core@1.0.0-3`. APIs may change before the first stable release.
-
 ```sh
 npm install @hygular/core@1.0.0
 ```
@@ -145,7 +143,7 @@ Do not initialize the same element through both a React hook and a separate manu
 Install the CLI only when you want source scanning and a project-specific stylesheet:
 
 ```sh
-npm install -D @hygular/cli@beta
+npm install -D @hygular/cli
 ```
 
 The CLI requires Node.js 20.19.0 or later. Its parser, compiler, and watcher dependencies stay in the CLI package; installing `@hygular/core` alone does not install them.
